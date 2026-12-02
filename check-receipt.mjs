@@ -3,7 +3,11 @@ let result=parseReceiptText('Transfer\nKROM BANK - MARIA NATURE\n770012345678\nR
 assert.equal(result.sender,'MARIA NATURE');assert.equal(result.amount,500000);assert.equal(result.date,'2026-12-02');
 result=parseReceiptText('Nama Pengirim\nJONATHAN NATURE\nRp 125.000,00\nTanggal 01/12/2026');assert.equal(result.sender,'JONATHAN NATURE');assert.equal(result.amount,125000);assert.equal(result.date,'2026-12-01');
 result=parseReceiptText('Penerima\nBCA - TIM NATURE\nRp500.000');assert.equal(result.sender,'');
+result=parseReceiptText('wondr\nTransfer berhasil\nRp50.000\n02 Des 2026 - 19:18:43 WIB\nPenerima\nTIM PENERIMA NATURE\nBNI - 769976205\nSumber dana\nMARIA NATAL SIMANJUNTAK\n******780\nDetail transfer\nNominal Rp50.000\nBiaya transaksi Rp0\nTotal Rp50.000');assert.equal(result.sender,'MARIA NATAL SIMANJUNTAK');assert.equal(result.senderSource,'source-funds');assert.equal(result.amount,50000);assert.equal(result.date,'2026-12-02');
+assert.equal(parseReceiptText('Penerima\nNAMA PENERIMA\nSumber dana: NAMA PENGIRIM NATURE\nRp50.000').sender,'NAMA PENGIRIM NATURE');
+assert.equal(parseReceiptText('Sumberdana\n******780\nMARIA NATAL\nDetail transfer').sender,'MARIA NATAL');
+assert.equal(parseReceiptText('Sumber dana\n******780\nDetail transfer\nNominal Rp50.000').sender,'');
 assert.equal(parseReceiptText('Rp500.000\nBiaya Rp2.500').amount,null);assert.equal(parseReceiptText('Rp 100.000\nRp 100.000').amount,100000);
 assert.equal(parseReceiptText('Tanggal 31 Feb 2026').date,'');assert.equal(parseReceiptText('Tanggal 2026-12-02').date,'2026-12-02');
-assert.ok(HTML.includes('function parseReceiptText('));assert.ok(!HTML.includes('id="name" required'));assert.ok(HTML.includes("$('name').required=t==='out'"));
-console.log('PASS: bank-name sender layout, labelled sender, rupiah formats, receipt date, recipient exclusion, ambiguous amounts, invalid dates, optional sender UI.');
+assert.ok(HTML.includes('function parseReceiptText('));assert.ok(HTML.includes('id="name" required'));assert.ok(HTML.includes("$('name').required=true"));assert.ok(HTML.includes('async function enhanceReceipt('));assert.ok(HTML.includes('Membaca ulang bagian nama pengirim'));
+console.log('PASS: wondr source-funds sender, recipient exclusion, masked account, bank-name layout, rupiah formats, receipt date, ambiguous amounts, required sender, OCR retry.');
