@@ -1,10 +1,10 @@
 import {mkdir,writeFile} from 'node:fs/promises';
-import {HTML,LOGIN,PUBLIC} from '../worker/index.js';
+import {HTML,LOGIN,PUBLIC,REPORT} from '../worker/index.js';
 const base='/natal-nature2026/',backend='https://kas-natal-nature.tian090100.chatgpt.site';
 const bridge=String.raw`<script>
 (()=>{
 const API='BACKEND',BASE='BASE_PATH',KEY='nature_bendahara_session',RETURN='nature_receipt_return';
-const originalFetch=window.fetch.bind(window);const admin=location.pathname.startsWith(BASE+'admin');
+const originalFetch=window.fetch.bind(window);const admin=location.pathname.startsWith(BASE+'admin')||location.pathname.startsWith(BASE+'laporan');
 window.fetch=async(input,options={})=>{
 if(typeof input!=='string'||!/^\/(api|auth|bukti)\//.test(input))return originalFetch(input,options);
 const headers=new Headers(options.headers);const token=sessionStorage.getItem(KEY);if(token)headers.set('Authorization','Bearer '+token);
@@ -26,12 +26,14 @@ window.natureLoginDestination=()=>{const id=sessionStorage.getItem(RETURN);sessi
 </script>`.replace('BACKEND',backend).replace('BASE_PATH',base);
 function prepare(html,admin=false){
 let result=html;
-if(admin)result=result.replace('<div class="private">Akses privat</div>','<div class="actions"><a style="color:white" href="/publik">Halaman publik</a><form method="post" action="/auth/logout"><button class="secondary" type="submit">Keluar</button></form></div>');
+if(admin)result=result.replace('<div class="private">Akses privat</div>','<div class="actions"><a style="color:white" href="/laporan">Laporan panitia</a><a style="color:white" href="/publik">Halaman publik</a><form method="post" action="/auth/logout"><button class="secondary" type="submit">Keluar</button></form></div>');
 result=result.replaceAll('href="/login"','href="'+base+'login/"').replaceAll('href="/publik"','href="'+base+'"');
+result=result.replaceAll('href="/admin"','href="'+base+'admin/"').replaceAll('href="/laporan"','href="'+base+'laporan/"');
 result=result.replace('location.assign("/admin")','location.assign(window.natureLoginDestination())');
 result=result.replace("location.origin+'/bukti/'+r.receipt","location.origin+'"+base+"admin/?bukti='+r.receipt");
 return result.replace('</head>',bridge+'</head>');
 }
 await mkdir('docs/login',{recursive:true});await mkdir('docs/admin',{recursive:true});
+await mkdir('docs/laporan',{recursive:true});await writeFile('docs/laporan/index.html',prepare(REPORT));
 await writeFile('docs/index.html',prepare(PUBLIC));await writeFile('docs/login/index.html',prepare(LOGIN));await writeFile('docs/admin/index.html',prepare(HTML,true));await writeFile('docs/.nojekyll','');
 console.log('Built GitHub Pages: /, /login/, /admin/.');
