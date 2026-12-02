@@ -9,7 +9,7 @@ return 'pbkdf2$100000$'+salt+'$'+hex(bits);
 function equal(a,b){let diff=a.length^b.length;for(let i=0;i<Math.max(a.length,b.length);i++)diff|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return diff===0;}
 export const sessionCookie='__Host-nature_session';
 const cookieToken=req=>(req.headers.get('cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(sessionCookie+'='))?.slice(sessionCookie.length+1);
-export async function sessionKey(req){const token=cookieToken(req);return token&&/^[a-f0-9]{64}$/.test(token)?'sessions/'+await digest(token):null;}
+export async function sessionKey(req){const bearer=req.headers.get('authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];const token=bearer||cookieToken(req);return token&&/^[a-f0-9]{64}$/.test(token)?'sessions/'+await digest(token):null;}
 export async function isAdmin(req,env){
 if(!env.BUCKET||!env.ADMIN_PASSWORD_HASH)return false;
 const key=await sessionKey(req);if(!key)return false;const obj=await env.BUCKET.get(key);if(!obj)return false;
@@ -18,11 +18,13 @@ const session=await obj.json();return session.expires>Date.now()&&session.versio
 export async function authRoute(req,env){
 const url=new URL(req.url);
 if(req.method!=='POST')return new Response('Metode tidak diizinkan',{status:405,headers:{Allow:'POST'}});
-if(req.headers.get('origin')!==url.origin)return Response.json({error:'Permintaan tidak diizinkan.'},{status:403});
+if(req.headers.get('origin')!==url.origin&&req.headers.get('origin')!==env.PUBLIC_APP_ORIGIN)return Response.json({error:'Permintaan tidak diizinkan.'},{status:403});
 if(!env.BUCKET||!env.ADMIN_PASSWORD_HASH||!env.ADMIN_USERNAME)return Response.json({error:'Login belum dikonfigurasi.'},{status:503});
 if(url.pathname==='/auth/logout'){
 const key=await sessionKey(req);if(key)await env.BUCKET.delete(key);
-return new Response(null,{status:303,headers:{Location:'/login','Set-Cookie':sessionCookie+'=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0','Cache-Control':'no-store'}});
+const headers={'Set-Cookie':sessionCookie+'=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0','Cache-Control':'no-store'};
+if(req.headers.get('origin')===env.PUBLIC_APP_ORIGIN)return Response.json({ok:true},{headers});
+return new Response(null,{status:303,headers:{...headers,Location:'/login'}});
 }
 if(Number(req.headers.get('content-length')||0)>4096)return Response.json({error:'Isian terlalu panjang.'},{status:413});
 const rateKey='login-limits/'+await digest(req.headers.get('cf-connecting-ip')||'shared');
@@ -34,5 +36,5 @@ if(username.length>100||password.length>256)return Response.json({error:'Usernam
 const salt=env.ADMIN_PASSWORD_HASH.split('$')[2]||'invalid';const calculated=await passwordHash(password,salt);
 if(!equal(calculated,env.ADMIN_PASSWORD_HASH)||!equal(username,env.ADMIN_USERNAME))return Response.json({error:'Username atau password salah.'},{status:401,headers:{'Cache-Control':'no-store'}});
 const token=hex(crypto.getRandomValues(new Uint8Array(32)));await env.BUCKET.put('sessions/'+await digest(token),JSON.stringify({username,expires:now+8*60*60*1000,version:await digest(env.ADMIN_PASSWORD_HASH)}));await env.BUCKET.delete(rateKey);
-return Response.json({ok:true,redirect:'/admin'},{headers:{'Set-Cookie':sessionCookie+'='+token+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800','Cache-Control':'no-store'}});
+return Response.json({ok:true,redirect:'/admin',...(req.headers.get('origin')===env.PUBLIC_APP_ORIGIN?{token}: {})},{headers:{'Set-Cookie':sessionCookie+'='+token+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800','Cache-Control':'no-store'}});
 }

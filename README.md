@@ -4,6 +4,14 @@ Web kas panitia Natal NATURE dengan login bendahara mandiri, arsip bukti transfe
 
 ## Halaman
 
+Alamat utama GitHub Pages: https://tian090100.github.io/natal-nature2026/
+
+Halaman GitHub Pages memakai API pada hosting server yang sudah ada untuk mempertahankan data kas dan bukti transfer. API tersebut harus berstatus publik; endpoint admin tetap memerlukan sesi bendahara. Tidak perlu akun ChatGPT untuk pengunjung maupun bendahara. Hosting server tidak dipindahkan ke GitHub karena GitHub Pages hanya melayani berkas statis.
+
+Jalankan `npm run build:pages` untuk memperbarui folder `docs/`, commit hasilnya, dan push ke `main`. Sumber GitHub Pages adalah branch `main`, folder `/docs`. Halaman login ada di `/natal-nature2026/login/`. Token sesi disimpan sementara pada sessionStorage tab browser, dikirim melalui header Authorization, dan dihapus saat logout. Tutup tab untuk menghapus penyimpanan sesi lokal. Token kedaluwarsa setelah delapan jam.
+
+Konfigurasi server `PUBLIC_APP_ORIGIN=https://tian090100.github.io` membatasi CORS ke origin GitHub Pages tersebut. Bila berpindah akun/domain GitHub, ubah konfigurasi ini dan alamat API pada `scripts/build-pages.mjs`.
+
 - `/login`: form username dan password bendahara.
 - `/admin`: pencatatan transaksi dan arsip bukti; wajib login.
 - `/publik` atau `/`: saldo, pengeluaran, dan catatan transaksi sampai hari ini; tanpa login.

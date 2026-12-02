@@ -29,3 +29,12 @@ const loginHTML=await(await anonymous('/login')).text();assert.match(loginHTML,/
 assert.equal((await call('/auth/logout',{method:'POST'})).status,303);assert.equal((await call('/api/transaksi')).status,401);
 for(let i=0;i<10;i++)assert.equal((await login('invalid')).status,401);assert.equal((await login()).status,429);
 console.log('PASS: username/password login, invalid login, tampered cookie rejection, secure cookie, logout revocation, rate limiting.');
+env.PUBLIC_APP_ORIGIN='https://tian090100.github.io';await bucket.delete([...data.keys()].find(k=>k.startsWith('login-limits/')));
+const originHeaders={origin:env.PUBLIC_APP_ORIGIN};
+const corsLogin=await login('test-only-password','test-user',originHeaders);assert.equal(corsLogin.status,200);assert.equal(corsLogin.headers.get('access-control-allow-origin'),env.PUBLIC_APP_ORIGIN);const token=(await corsLogin.json()).token;assert.match(token,/^[a-f0-9]{64}$/);
+const bearerHeaders={...originHeaders,cookie:'',authorization:'Bearer '+token};
+assert.equal((await call('/api/transaksi',{headers:bearerHeaders})).status,200);assert.equal((await call('/bukti/'+first.id,{headers:bearerHeaders})).status,200);
+const preflight=await call('/api/transaksi',{method:'OPTIONS',headers:originHeaders});assert.equal(preflight.status,204);assert.match(preflight.headers.get('access-control-allow-headers'),/Authorization/);
+assert.equal((await call('/auth/login',{method:'OPTIONS',headers:{origin:'https://attacker.example'}})).status,403);
+assert.equal((await call('/auth/logout',{method:'POST',headers:bearerHeaders})).status,200);assert.equal((await call('/api/transaksi',{headers:bearerHeaders})).status,401);
+console.log('PASS: GitHub Pages CORS, cross-origin login, authenticated API/receipt access, logout revocation, denied foreign origin.');
