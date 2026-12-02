@@ -17,6 +17,8 @@ Konfigurasi server `PUBLIC_APP_ORIGIN=https://tian090100.github.io` membatasi CO
 - `/publik` atau `/`: saldo, pengeluaran, dan catatan transaksi sampai hari ini; tanpa login.
 - Bukti transfer dan nama donatur tidak dikirim dalam laporan publik. Catatan dan keperluan pengeluaran bersifat publik.
 
+PIC / penanggung jawab transfer wajib diisi pada pemasukan dan pengeluaran. PIC dicatat terpisah dari nama pengirim dan divisi/panitia, ditampilkan pada riwayat pengelola, dapat dicari, dan disertakan dalam laporan CSV. PIC tidak ditampilkan pada laporan publik. Transaksi lama tanpa PIC tetap dapat dibaca dan tampil dengan tanda kosong.
+
 ## Menjalankan di Cloudflare Workers
 
 Memerlukan Node.js 22+, akun Cloudflare, dan R2. GitHub menyimpan kode; GitHub Pages tidak menjalankan autentikasi server atau penyimpanan bukti.
