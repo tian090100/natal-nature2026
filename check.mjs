@@ -1,0 +1,31 @@
+import worker from './worker/index.js';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {passwordHash} from './worker/auth.js';
+const data=new Map();const bucket={async get(k){let v=data.get(k);return v?{json:async()=>JSON.parse(v.value),body:v.value,httpMetadata:v.metadata}:null},async head(k){return data.has(k)},async put(k,value,opts){data.set(k,{value,metadata:opts?.httpMetadata})},async list(){return {objects:[...data.keys()].filter(k=>k.startsWith('records/')).map(key=>({key})),truncated:false}}};
+bucket.delete=async k=>data.delete(k);
+const env={BUCKET:bucket,ADMIN_USERNAME:'test-user',ADMIN_PASSWORD_HASH:await passwordHash('test-only-password')};
+let cookie='';
+const call=(path,options={})=>worker.fetch(new Request('https://nature.test'+path,{...options,headers:{cookie,origin:'https://nature.test',...options.headers}}),env);
+async function login(password='test-only-password',username='test-user',headers={}){const f=new FormData();f.set('username',username);f.set('password',password);return call('/auth/login',{method:'POST',body:f,headers});}
+assert.equal((await login('wrong-password')).status,401);assert.equal((await login('test-only-password','other-user')).status,401);
+assert.equal((await login('test-only-password','test-user',{origin:'https://attacker.example'})).status,403);
+const logged=await login();assert.equal(logged.status,200);cookie=logged.headers.get('set-cookie').split(';')[0];assert.match(logged.headers.get('set-cookie'),/HttpOnly; Secure; SameSite=Strict/);
+const html=await (await call('/admin')).text();const script=html.match(/<script>([\s\S]*)<\/script>/)[1];new vm.Script(script);
+const publicHTML=await(await call('/publik')).text();new vm.Script(publicHTML.match(/<script>([\s\S]*)<\/script>/)[1]);
+const denied=await worker.fetch(new Request('https://nature.test/api/transaksi'),{BUCKET:bucket});assert.equal(denied.status,401);
+async function add(type,amount,file,id=crypto.randomUUID()){const f=new FormData();Object.entries({type,amount,name:type==='in'?'Maria':'Konsumsi',date:'2026-12-02',id}).forEach(([k,v])=>f.set(k,v));if(file)f.set('file',file,'bukti.png');return call('/api/transaksi',{method:'POST',body:f})}
+const file=new File(['test image bytes'],'bukti.png',{type:'image/png'});let r=await add('in',150000,file);assert.equal(r.status,201);const first=await r.json();assert.equal((await add('out',50000)).status,201);assert.equal((await add('in',150000,file)).status,409);assert.equal((await add('in',-1)).status,400);assert.equal((await add('in',150000,null,first.id)).status,200);
+const list=await(await call('/api/transaksi')).json();assert.equal(list.length,2);assert.equal(list.reduce((s,r)=>s+(r.type==='in'?r.amount:-r.amount),0),100000);assert.equal((await call('/bukti/'+first.id)).status,200);console.log('PASS: client syntax, authentication, save/list, receipt retrieval, duplicate receipt, retry idempotency, amount validation, cash balance.');
+const anonymous=(path,opts={})=>worker.fetch(new Request('https://nature.test'+path,opts),env);
+assert.equal((await anonymous('/admin')).status,302);assert.equal((await anonymous('/login')).status,200);assert.equal((await anonymous('/publik')).status,200);assert.equal((await anonymous('/api/transaksi')).status,401);assert.equal((await anonymous('/bukti/'+first.id)).status,401);
+assert.equal((await call('/api/transaksi',{headers:{cookie:'__Host-nature_session='+ 'a'.repeat(64)}})).status,401);
+assert.equal((await call('/bukti/'+first.id,{headers:{cookie:'__Host-nature_session='+ 'a'.repeat(64)}})).status,401);
+const future={...first,id:crypto.randomUUID(),date:'2099-12-25',amount:999999};await bucket.put('records/'+future.id,JSON.stringify(future));
+const pub=await(await anonymous('/api/publik')).json();assert.equal(pub.totalIn,150000);assert.equal(pub.totalOut,50000);assert.equal(pub.rows.length,2);assert.equal(pub.rows[0].receipt,undefined);assert.equal(pub.rows[0].hash,undefined);assert.equal(pub.rows.some(r=>r.name==='Maria'),false);
+assert.equal((await anonymous('/api/transaksi',{method:'POST'})).status,401);assert.equal((await call('/api/transaksi',{method:'POST',headers:{origin:'https://attacker.example'}})).status,403);
+console.log('PASS: anonymous public report, admin redirect/login, owner-only API and receipts, write denial, public field redaction, future-date exclusion, CSRF rejection.');
+const loginHTML=await(await anonymous('/login')).text();assert.match(loginHTML,/name="username"/);assert.match(loginHTML,/name="password"/);assert.equal(loginHTML.includes('signin-with-chatgpt'),false);new vm.Script(loginHTML.match(/<script>([\s\S]*)<\/script>/)[1]);
+assert.equal((await call('/auth/logout',{method:'POST'})).status,303);assert.equal((await call('/api/transaksi')).status,401);
+for(let i=0;i<10;i++)assert.equal((await login('invalid')).status,401);assert.equal((await login()).status,429);
+console.log('PASS: username/password login, invalid login, tampered cookie rejection, secure cookie, logout revocation, rate limiting.');
