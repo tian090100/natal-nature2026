@@ -37,4 +37,6 @@ Password diverifikasi di server memakai PBKDF2-SHA256 dengan salt acak dan 100.0
 
 OCR memakai Tesseract.js di browser. Nama dan nominal perlu diperiksa sebelum disimpan. PDF dapat diarsipkan dengan input manual. Bukti maksimal 10 MB. OCR awal memerlukan unduhan library/model dari CDN.
 
+Parser mengenali label pengirim serta pola bank dan nama seperti `KROM BANK - NAMA PENGIRIM`, nominal rupiah, dan tanggal Indonesia. Nama kosong pada pemasukan dengan bukti unggahan tidak menghalangi penyimpanan: data ditandai `Pengirim belum terbaca`, lalu dapat diperbaiki melalui tombol `Lengkapi nama`. Nominal yang tidak terbaca atau ambigu tetap perlu diperiksa agar saldo tidak diisi dengan angka tebakan. Pengeluaran tetap memerlukan keperluan.
+
 `npm test` memeriksa login, penolakan akses tanpa sesi, cookie palsu, logout, pembatasan percobaan login, penyimpanan transaksi, arsip bukti, duplikasi bukti, saldo, dan pembatasan data publik. Pengujian memakai penyimpanan simulasi tanpa menyentuh data produksi.

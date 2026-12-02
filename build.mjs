@@ -1,5 +1,6 @@
 import {mkdir,copyFile,readFile,writeFile} from 'node:fs/promises';
 await mkdir('dist/server',{recursive:true});await mkdir('dist/.openai',{recursive:true});
 const auth=(await readFile('worker/auth.js','utf8')).replaceAll('export ','');
-const source=(await readFile('worker/index.js','utf8')).replace(/^import .* from '.\/auth.js';\r?\n/,'');
-await writeFile('dist/server/index.js',auth+'\n'+source);try{await copyFile('.openai/hosting.json','dist/.openai/hosting.json');}catch(e){if(e.code!=='ENOENT')throw e;}
+const parser=(await readFile('worker/receipt-parser.js','utf8')).replaceAll('export ','');
+const source=(await readFile('worker/index.js','utf8')).replace(/^import .* from '.\/(?:auth|receipt-parser).js';\r?\n/gm,'');
+await writeFile('dist/server/index.js',auth+'\n'+parser+'\n'+source);try{await copyFile('.openai/hosting.json','dist/.openai/hosting.json');}catch(e){if(e.code!=='ENOENT')throw e;}
