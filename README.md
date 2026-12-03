@@ -7,6 +7,7 @@ Web kas panitia Natal NATURE dengan login bendahara mandiri, arsip bukti transfe
 - `/laporan`: laporan panitia privat sesuai struktur Google Sheets; ringkasan global, rekap PIC, iuran anggota beserta cicilan, pencairan proposal, rincian Natua-tua, pengeluaran, dan buku kas. Tersedia unduh Excel enam tab serta cetak/simpan PDF. Data laporan diambil dari API setelah login; rincian donatur/anggota tidak ditanam dalam HTML publik GitHub.
 - Pemasukan baru memiliki jenis Proposal/donasi, Iuran anggota, atau Lainnya. Iuran harus dipilihkan anggota agar rekap cicilan dan sisa pembayaran terbarui. Metode pembayaran dicatat terpisah.
 - Impor historis memakai endpoint admin `/api/import/laporan`, maksimal 25 transaksi per batch, mendukung dry-run, ID deterministik per baris sumber, serta penolakan konflik agar percobaan ulang tidak menggandakan saldo. Data sumber dan berkas impor tidak disimpan dalam repository.
+- Impor mendukung pemasukan PO dan pinjaman serta pengeluaran aktual, dengan sumber dana, penerima, alamat, tautan bukti Google Drive privat, dan catatan koreksi nominal yang disetujui bendahara. Ringkasan memisahkan total uang masuk (termasuk pinjaman) dari dana terkumpul tanpa pinjaman. Nilai anggaran, sisa tagihan, dan rekap posisi kas tidak otomatis dijadikan transaksi.
 
 Alamat utama GitHub Pages: https://tian090100.github.io/natal-nature2026/
 
